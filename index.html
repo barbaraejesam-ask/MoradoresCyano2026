@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transparência de Manutenções - Cyano Smart Residence</title>
+    
+    <!-- Premium Icons and CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- SheetJS (XLSX) library via CDN to read Excel files -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <!-- Chart.js library via CDN for analytics graphs -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+    <!-- ==========================================================
+         Password Lock Screen (Wall)
+         ========================================================== -->
+    <div id="lock-screen">
+        <div class="lock-bg-circle lock-bg-circle-1"></div>
+        <div class="lock-bg-circle lock-bg-circle-2"></div>
+        
+        <div class="lock-card">
+            <div class="lock-logo-wrapper">
+                <div class="lock-logo-icon">
+                    <i data-lucide="shield-check" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h1>CYANO SMART RESIDENCE</h1>
+                <p>Portal de Transparência das Manutenções</p>
+            </div>
+            
+            <form id="lock-form" onsubmit="validatePassword(event)">
+                <div class="lock-form-group">
+                    <input type="password" id="lock-password-input" class="lock-input" placeholder="Digite a senha de acesso" autofocus required>
+                </div>
+                
+                <button type="submit" class="lock-btn">
+                    <span>Acessar Portal</span>
+                    <i data-lucide="arrow-right" style="width: 18px; height: 18px;"></i>
+                </button>
+                
+                <div id="lock-error-msg" class="lock-error">
+                    <i data-lucide="alert-circle" style="width: 16px; height: 16px;"></i>
+                    <span>Senha incorreta. Tente novamente.</span>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==========================================================
+         Main App Layout (Sidebar + Content)
+         ========================================================== -->
+    <div class="app-container">
+        
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="sidebar-logo-icon">
+                        <i data-lucide="building-2" style="width: 20px; height: 20px;"></i>
+                    </div>
+                    <div>
+                        <span class="sidebar-logo-text">CYANO</span>
+                        <span class="sidebar-logo-sub">Smart Residence</span>
+                    </div>
+                </div>
+            </div>
+            
+            <ul class="sidebar-menu">
+                <li>
+                    <a class="menu-item-link active" onclick="switchPage('dashboard')">
+                        <i data-lucide="layout-dashboard"></i>
+                        <span>Dashboard Geral</span>
+                    </a>
+                </li>
+            </ul>
+            
+            <div class="sidebar-footer">
+                <div class="sidebar-condo-health">
+                    <span class="condo-health-label">Saúde do Condomínio</span>
+                    <div class="condo-health-value-container">
+                        <span class="condo-health-value" id="sidebar-health-val">--%</span>
+                        <i data-lucide="activity" class="text-success" style="width: 16px; height: 16px; color: var(--color-success);"></i>
+                    </div>
+                </div>
+                <div>Gestão Condominial</div>
+                <div>Síndico Profissional</div>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            
+            <!-- Header Navbar -->
+            <header class="navbar">
+                <div class="nav-left">
+                    <button class="menu-toggle" onclick="toggleSidebar()">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <div class="page-title-container">
+                        <h2 id="navbar-page-title">Dashboard Geral</h2>
+                        <p id="navbar-page-subtitle">Portal de Transparência de Manutenções</p>
+                    </div>
+                </div>
+                
+                <div class="nav-right">
+                    <button class="theme-toggle" onclick="toggleTheme()" title="Alternar Tema Escuro">
+                        <i data-lucide="moon" id="theme-icon"></i>
+                    </button>
+                    
+                    <button class="btn-logout" onclick="lockPortal()" title="Bloquear Acesso">
+                        <i data-lucide="log-out"></i>
+                    </button>
+                    
+                    <div class="user-profile">
+                        <div class="user-avatar">LF</div>
+                        <div class="user-info">
+                            <span class="user-name">Luciano Folador</span>
+                            <span class="user-role">Síndico Profissional</span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Content Body -->
+            <div class="content-body">
+                <!-- ==========================================================
+                     PAGE: DASHBOARD
+                     ========================================================== -->
+                <section id="page-dashboard" class="page-view active">
+                    
+                    <!-- Período Orçamentário e Status Toggle -->
+                    <div class="dashboard-controls-card">
+                        <div class="controls-container">
+                            <div class="toggle-group-wrapper">
+                                <span class="control-label">Período de Análise do Orçamento:</span>
+                                <div class="budget-toggle-group">
+                                    <button class="btn-toggle active" id="btn-budget-mensal" onclick="setBudgetPeriod('monthly')">Mensal</button>
+                                    <button class="btn-toggle" id="btn-budget-anual" onclick="setBudgetPeriod('annual')">Anual</button>
+                                </div>
+                            </div>
+                            <div class="update-info-wrapper">
+                                <span class="control-label">Última Atualização dos Dados:</span>
+                                <span class="update-badge" id="dash-update-date">--</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Metrics Grid: Resumo Geral (9 KPIs) -->
+                    <div class="metrics-dashboard-grid">
+                        <!-- Group 1: Execução Física -->
+                        <div class="metrics-category-panel">
+                            <div class="metrics-panel-header"><i data-lucide="wrench"></i> Status da Execução Física</div>
+                            <div class="metrics-subgrid">
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Previstas</span>
+                                    <span class="kpi-value" id="kpi-previstas">--</span>
+                                    <span class="kpi-desc">Total planejado</span>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Executadas</span>
+                                    <span class="kpi-value text-success" id="kpi-executadas">--</span>
+                                    <span class="kpi-desc">Serviços concluídos</span>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Pendentes</span>
+                                    <span class="kpi-value text-warning" id="kpi-pendentes">--</span>
+                                    <span class="kpi-desc">Em andamento / atraso</span>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Taxa de Execução</span>
+                                    <span class="kpi-value text-primary" id="kpi-pct-execucao">--%</span>
+                                    <span class="kpi-desc">Percentual concluído</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Group 2: Controle Financeiro -->
+                        <div class="metrics-category-panel">
+                            <div class="metrics-panel-header"><i data-lucide="dollar-sign"></i> Visão Financeira</div>
+                            <div class="metrics-subgrid">
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Orçamento Previsto</span>
+                                    <span class="kpi-value" id="kpi-orc-previsto">R$ 0,00</span>
+                                    <span class="kpi-desc" id="kpi-orc-previsto-label">Previsão orçamentária</span>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Valor Realizado</span>
+                                    <span class="kpi-value text-success" id="kpi-orc-realizado">R$ 0,00</span>
+                                    <span class="kpi-desc">Gasto até o momento</span>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Saldo Previsto</span>
+                                    <span class="kpi-value text-info" id="kpi-orc-saldo">R$ 0,00</span>
+                                    <span class="kpi-desc">Recurso disponível</span>
+                                </div>
+                                <div class="mini-kpi-card">
+                                    <span class="kpi-title">Orçamento Utilizado</span>
+                                    <span class="kpi-value text-warning" id="kpi-orc-utilizado">--%</span>
+                                    <span class="kpi-desc">Consumo do previsto</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+
+                    
+                    <!-- Charts Grid -->
+                    <div class="charts-grid">
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <span class="panel-title"><i data-lucide="bar-chart-2"></i> Comparativo Financeiro (Previsão × Valor Executado por Categoria)</span>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-costs"></canvas>
+                            </div>
+                        </div>
+                        
+                        <div class="panel-card">
+                            <div class="panel-header">
+                                <span class="panel-title"><i data-lucide="pie-chart"></i> Divisão Físico-Financeira de Execução</span>
+                            </div>
+                            <div class="chart-wrapper">
+                                <canvas id="chart-execution"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Previsão Orçamentária Comparative Table -->
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <span class="panel-title"><i data-lucide="table"></i> Tabela Comparativa de Previsão Orçamentária</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="custom-table">
+                                <thead>
+                                    <tr>
+                                        <th>Categoria</th>
+                                        <th>Valor Previsto</th>
+                                        <th>Valor Realizado</th>
+                                        <th>Diferença</th>
+                                        <th>Percentual Executado</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="budget-forecast-table-body">
+                                    <!-- Populated dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Cronograma Timeline -->
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <span class="panel-title"><i data-lucide="clock"></i> Cronograma Visual de Manutenções</span>
+                        </div>
+                        <div class="timeline scrollable-timeline" id="dash-timeline">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Tabela de Manutenções Completa com Filtros -->
+                    <div class="panel-card">
+                        <div class="panel-header">
+                            <span class="panel-title"><i data-lucide="list"></i> Tabela Detalhada de Manutenções</span>
+                        </div>
+                        <div class="controls-row" style="margin-top: 0.5rem; margin-bottom: 0.5rem;">
+                            <div class="search-box">
+                                <i data-lucide="search"></i>
+                                <input type="text" id="manut-search-input" placeholder="Buscar manutenções..." oninput="filterMaintenances()">
+                            </div>
+                            
+                            <div class="filter-group">
+                                <select id="manut-filter-category" class="select-filter" onchange="filterMaintenances()">
+                                    <option value="">Todas as Categorias</option>
+                                </select>
+                                
+                                <select id="manut-filter-status" class="select-filter" onchange="filterMaintenances()">
+                                    <option value="">Todos os Status</option>
+                                    <option value="Concluído">Concluído</option>
+                                    <option value="Em andamento">Em andamento</option>
+                                    <option value="Em atraso">Em atraso</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                            <table class="custom-table" id="maintenances-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Equipamento</th>
+                                        <th>Serviço</th>
+                                        <th>Categoria</th>
+                                        <th>Periodicidade</th>
+                                        <th>Data Prevista</th>
+                                        <th>Data Executada</th>
+                                        <th>Status</th>
+                                        <th>Empresa</th>
+                                        <th>Valor</th>
+                                        <th>Observações</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="maintenances-table-body">
+                                    <!-- Rendered dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ==========================================================
+         Slide-Over Panel / Drawer for Equipment Details
+         ========================================================== -->
+    <div class="drawer-backdrop" id="drawer-backdrop" onclick="closeDrawer()"></div>
+    
+    <div class="drawer" id="equipment-drawer">
+        <div class="drawer-header">
+            <div class="drawer-title-container">
+                <span class="drawer-subtitle" id="drawer-eq-cat">Categoria</span>
+                <span class="drawer-title" id="drawer-eq-name">Nome do Equipamento</span>
+            </div>
+            <button class="drawer-close" onclick="closeDrawer()">
+                <i data-lucide="x" style="width: 20px; height: 20px;"></i>
+            </button>
+        </div>
+        
+        <div class="drawer-content">
+            <!-- Equipment Image -->
+            <div class="drawer-img">
+                <img id="drawer-eq-img" src="" alt="Foto do Equipamento">
+            </div>
+            
+            <!-- Section: Especificações Técnicas -->
+            <div class="drawer-section">
+                <span class="drawer-section-title">Especificações Técnicas</span>
+                <div class="drawer-grid-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Localização</span>
+                        <span class="detail-value" id="drawer-eq-local">Local</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Criticidade</span>
+                        <span class="detail-value" id="drawer-eq-criticality">Criticidade</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Fabricante</span>
+                        <span class="detail-value" id="drawer-eq-fabricante">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Modelo</span>
+                        <span class="detail-value" id="drawer-eq-modelo">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Garantia</span>
+                        <span class="detail-value" id="drawer-eq-garantia">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Vida Útil (VUP)</span>
+                        <span class="detail-value" id="drawer-eq-life">-</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Section: Normas & Manutenção -->
+            <div class="drawer-section">
+                <span class="drawer-section-title">Normas & Periodicidade</span>
+                <div class="drawer-grid-details">
+                    <div class="detail-item">
+                        <span class="detail-label">Norma Aplicável</span>
+                        <span class="detail-value" id="drawer-eq-norma" style="font-size: 0.8rem;">-</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">Periodicidade</span>
+                        <span class="detail-value" id="drawer-eq-frequency">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section: Manutenções Operacionais -->
+            <div class="drawer-section">
+                <span class="drawer-section-title">Histórico Operacional</span>
+                <div class="table-responsive">
+                    <table class="custom-table" style="font-size: 0.75rem;">
+                        <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Manutenção</th>
+                                <th>Empresa</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="drawer-eq-history-body">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Section: Documentos Associados -->
+            <div class="drawer-section">
+                <span class="drawer-section-title">Documentos Arquivados</span>
+                <div class="alerts-list" id="drawer-eq-docs-list" style="max-height: 200px;">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import JavaScript Code Logic -->
+    <script src="app.js"></script>
+
+</body>
+</html>
